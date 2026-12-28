@@ -1,10 +1,11 @@
+import Emitente, { erroFiscal } from './Emitente';
 import React, { useState } from 'react';
 import NfceService from '../services/NfceService';
 import './EmissaoNfce.css';
 
 const EmissaoNfce = () => {
+    const [emitente, setEmitente] = useState(null);
     const [formData, setFormData] = useState({
-        cnpj_emitente: '',
         natureza_operacao: 'VENDA AO CONSUMIDOR',
         data_emissao: new Date().toISOString().slice(0, 19) + '-03:00',
         presenca_comprador: 1,
@@ -61,16 +62,17 @@ const EmissaoNfce = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
+    if (!emitente?.habilitada || loading) return;
 
         setLoading(true);
         setResultado(null);
 
         try {
-            const response = await NfceService.emitirNota(1, formData);
+            const response = await NfceService.emitirNota(emitente, formData);
             setResultado(response);
         } catch (error) {
             console.error('Erro ao emitir NFC-e:', error);
-            alert('Erro ao emitir nota. Verifique o console e o backend.');
+            alert(erroFiscal(error));
         } finally {
             setLoading(false);
         }
@@ -80,22 +82,13 @@ const EmissaoNfce = () => {
         <div className="emissao-container">
             <h1>📄 Emissão de NFC-e (Produto)</h1>
 
+      <Emitente dados={emitente} atualizar={setEmitente} />
+
             <div className="form-section">
-                <h2>Dados da Empresa</h2>
+                <h2>Dados da operação</h2>
 
                 <form onSubmit={handleSubmit}>
                     <div className="form-row">
-                        <div className="form-group">
-                            <label>CNPJ do Emitente *</label>
-                            <input
-                                type="text"
-                                name="cnpj_emitente"
-                                value={formData.cnpj_emitente}
-                                onChange={handleChange}
-                                placeholder="40.582.663/0001-86"
-                                required
-                            />
-                        </div>
 
                         <div className="form-group">
                             <label>Natureza da Operação *</label>
@@ -189,7 +182,7 @@ const EmissaoNfce = () => {
                         </div>
                     </div>
 
-                    <button type="submit" disabled={loading}>
+                    <button type="submit" disabled={loading || !emitente?.habilitada}>
                         {loading ? 'Emitindo...' : '💰 Emitir NFC-e'}
                     </button>
                 </form>

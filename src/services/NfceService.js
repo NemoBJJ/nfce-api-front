@@ -1,21 +1,18 @@
 import axios from 'axios';
 
-const API_BASE_URL = 'https://nfce-container.neemindev.com/api/nfce';
+const api = axios.create({
+  baseURL: 'https://nfce-container.neemindev.com/api/nfce',
+  withCredentials: true
+});
 
 const NfceService = {
-    emitirNota: async (empresaId, dadosNota) => {
-        try {
-            const response = await axios.post(
-                `${API_BASE_URL}/emitir/${empresaId}`,
-                dadosNota
-            );
-
-            return response.data;
-        } catch (error) {
-            console.error('Erro ao emitir NFC-e:', error);
-            throw error;
-        }
-    }
+  emitente: async () => (await api.get('/emitente')).data,
+  configurar: async (empresaId, dados) => (await api.post('/configuracao', dados, {
+    headers: { 'X-Empresa-Id': String(empresaId) }
+  })).data,
+  emitirNota: async (emitente, nota) => (await api.post('/emitir/' + emitente.empresaId, nota, {
+    headers: { 'X-Emitente': emitente.cnpj }
+  })).data,
 };
 
 export default NfceService;
