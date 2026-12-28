@@ -38,3 +38,20 @@ test('sessão inválida mantém a emissão bloqueada', async () => {
   expect(screen.getByRole('button',{name:/Emitir/}).disabled).toBe(true);
   expect(api.emitirNota).not.toHaveBeenCalled();
 });
+
+test('cadastro integrado solicita o certificado sem conta ou credencial externa', async () => {
+  api.emitente.mockResolvedValue({...empresa, habilitada:false, disponivel:true});
+  render(<Emissao/>);
+  fireEvent.click(await screen.findByText('Configuração fiscal'));
+  expect(screen.getByLabelText(/Certificado digital/)).toBeTruthy();
+  expect(document.querySelector('input[name=token],a[href*="focusnfe"]')).toBeNull();
+  expect(screen.queryByText(/Focus/i)).toBeNull();
+});
+
+test('vínculo existente dispensa reenvio do certificado', async () => {
+  api.emitente.mockResolvedValue({...empresa, habilitada:false, vinculado:true, disponivel:true});
+  render(<Emissao/>);
+  fireEvent.click(await screen.findByText('Configuração fiscal'));
+  expect(screen.queryByLabelText(/Certificado digital/)).toBeNull();
+  expect(api.configurar).not.toHaveBeenCalled();
+});
